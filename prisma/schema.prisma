@@ -8,6 +8,50 @@ datasource db {
 }
 
 // -----------------------------------------------------------------------------
+// ENUMS
+// -----------------------------------------------------------------------------
+
+enum HousingStatus {
+  UNINHABITABLE @map("INHABITABLE")
+  DAMAGED       @map("CON_AFECTACION")
+  STABLE        @map("ESTABLE")
+  HABITABLE     @map("HABITABLE")
+}
+
+enum Kinship {
+  SPOUSE      @map("CONCUBINO")
+  CHILD       @map("HIJO")
+  PARENT      @map("PADRE")
+  SIBLING     @map("HERMANO")
+  GRANDPARENT @map("ABUELO")
+  UNCLE       @map("TIO")
+  NEPHEW      @map("SOBRINO")
+  GRANDCHILD  @map("NIETO")
+}
+
+enum FamilyCondition {
+  MISSING   @map("DESAPARECIDO")
+  WOUNDED   @map("HERIDO")
+  SHELTERED @map("RESGUARDO")
+  TRAPPED   @map("ATRAPADO")
+  DECEASED  @map("FALLECIDO")
+  HEALTHY   @map("SANO")
+}
+
+enum MedicalAttention {
+  MEDICAL_ATTENTION @map("ATENCION_MEDICA")
+  NOT_REQUIRED      @map("NO_REQUIERE")
+  IN_TREATMENT      @map("EN_TRATAMIENTO")
+  URGENCY           @map("URGENCIA")
+  OTHER             @map("OTRO")
+}
+
+enum Gender {
+  MALE   @map("MASCULINO")
+  FEMALE @map("FEMENINO")
+}
+
+// -----------------------------------------------------------------------------
 // USUARIOS Y ROLES
 // -----------------------------------------------------------------------------
 
@@ -21,9 +65,10 @@ model User {
 
   roleId    Int?      @map("rol_id")
   role      Role?     @relation(fields: [roleId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  createdAt DateTime? @default(now()) @map("creado_en") @db.Timestamptz(6)
-  updatedAt DateTime? @updatedAt @map("actualizado_en") @db.Timestamptz(6)
-  deletedAt DateTime? @map("eliminado_en") @db.Timestamptz(6)
+  registeredRefugees Refugee[]  @relation("RegisteredBy")
+  createdAt          DateTime?  @default(now()) @map("creado_en") @db.Timestamptz(6)
+  updatedAt          DateTime?  @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  deletedAt          DateTime?  @map("eliminado_en") @db.Timestamptz(6)
 
   @@map("usuarios")
 }
@@ -51,6 +96,123 @@ model Permission {
   deletedAt       DateTime?        @map("eliminado_en") @db.Timestamptz(6)
 
   @@map("permisos")
+}
+
+// -----------------------------------------------------------------------------
+// CATÁLOGOS GEOGRÁFICOS
+// -----------------------------------------------------------------------------
+
+model State {
+  id             Int            @id @default(autoincrement())
+  name           String         @unique @map("nombre") @db.VarChar(100)
+  code           String         @unique @map("codigo") @db.VarChar(10)
+  municipalities Municipality[]
+  refugees       Refugee[]
+  createdAt      DateTime?      @default(now()) @map("creado_en") @db.Timestamptz(6)
+  updatedAt      DateTime?      @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  deletedAt      DateTime?      @map("eliminado_en") @db.Timestamptz(6)
+
+  @@map("estados")
+}
+
+model Municipality {
+  id        Int       @id @default(autoincrement())
+  name      String    @map("nombre") @db.VarChar(100)
+  stateId   Int       @map("estado_id")
+  state     State     @relation(fields: [stateId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  refugees  Refugee[]
+  createdAt DateTime? @default(now()) @map("creado_en") @db.Timestamptz(6)
+  updatedAt DateTime? @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  deletedAt DateTime? @map("eliminado_en") @db.Timestamptz(6)
+
+  @@unique([stateId, name])
+  @@map("municipios")
+}
+
+// -----------------------------------------------------------------------------
+// REFUGIADOS
+// -----------------------------------------------------------------------------
+
+model Refugee {
+  id               String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  firstName        String          @map("nombres") @db.VarChar(100)
+  lastName         String          @map("apellidos") @db.VarChar(100)
+  idCard           String?         @unique @map("ci") @db.VarChar(20)
+  birthDate        DateTime?       @map("fecha_nacimiento")
+  age              Int?            @map("edad")
+  chronicCondition String?         @map("discapacidad_enfermedad_cronica") @db.VarChar(255)
+  phone            String?         @map("telefono") @db.VarChar(20)
+  residenceAddress String?         @map("ubicacion_residencia") @db.VarChar(255)
+  familyLoad       Int?            @map("carga_familiar")
+  housingStatus    HousingStatus?  @map("estatus_vivienda")
+  works            Boolean?        @map("trabaja")
+  gender           Gender?         @map("genero")
+
+  stateId        Int?          @map("estado_id")
+  state          State?        @relation(fields: [stateId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  municipalityId Int?          @map("municipio_id")
+  municipality   Municipality? @relation(fields: [municipalityId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  registeredById String? @map("registrado_por_id") @db.Uuid
+  registeredBy   User?   @relation("RegisteredBy", fields: [registeredById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  attentionRecord AttentionRecord?
+  familyMembers   FamilyMember[]
+
+  createdAt DateTime? @default(now()) @map("creado_en") @db.Timestamptz(6)
+  updatedAt DateTime? @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  deletedAt DateTime? @map("eliminado_en") @db.Timestamptz(6)
+
+  @@index([idCard])
+  @@index([stateId])
+  @@index([municipalityId])
+  @@map("refugiados")
+}
+
+model AttentionRecord {
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  refugeeId   String  @unique @map("refugiado_id") @db.Uuid
+  refugee     Refugee @relation(fields: [refugeeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  origin                 String?   @map("procedencia") @db.VarChar(255)
+  rescueDate             DateTime? @map("fecha_rescate")
+  triageLocation         String?   @map("lugar_triaje") @db.VarChar(255)
+  entryDate              DateTime? @map("fecha_ingreso")
+  assignedShelter        String?   @map("refugio_asignado") @db.VarChar(255)
+  shelterEntryDate       DateTime? @map("fecha_ingreso_refugio")
+  extraShelterPopulation String?   @map("poblacion_extra_refugio") @db.VarChar(255)
+  extraEntryDate         DateTime? @map("fecha_ingreso_extra")
+
+  createdAt DateTime? @default(now()) @map("creado_en") @db.Timestamptz(6)
+  updatedAt DateTime? @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  deletedAt DateTime? @map("eliminado_en") @db.Timestamptz(6)
+
+  @@map("registro_atencion")
+}
+
+model FamilyMember {
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  refugeeId   String  @map("refugiado_id") @db.Uuid
+  refugee     Refugee @relation(fields: [refugeeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  orderNumber              Int               @map("numero")
+  name                     String            @map("nombre") @db.VarChar(100)
+  idCard                   String?           @map("ci") @db.VarChar(20)
+  birthDate                DateTime?         @map("fecha_nacimiento")
+  age                      Int?              @map("edad")
+  observation              String?           @map("observacion") @db.Text
+  kinship                  Kinship           @map("parentesco")
+  condition                FamilyCondition?  @map("condicion")
+  specialMedicalAttention  MedicalAttention? @map("atencion_medica_especial")
+  chronicCondition         String?           @map("discapacidad_enfermedad_cronica") @db.VarChar(255)
+  gender                   Gender?           @map("genero")
+
+  createdAt DateTime? @default(now()) @map("creado_en") @db.Timestamptz(6)
+  updatedAt DateTime? @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  deletedAt DateTime? @map("eliminado_en") @db.Timestamptz(6)
+
+  @@index([refugeeId])
+  @@map("familiares")
 }
 
 model RolePermission {

@@ -24,7 +24,7 @@ export const groupPermissionsByModule = (permissions = []) => {
     groups[moduleName].push({
       id: p.id,
       label: label,
-      description: p.description || p.descripcion || ""
+      description: p.description || ""
     });
   });
 
@@ -43,6 +43,6 @@ export const filterPermissions = (permissions, searchTerm) => {
   const term = searchTerm.toLowerCase();
   return permissions.filter(p =>
     (p.slug || p.label || "").toLowerCase().includes(term) ||
-    (p.description || p.descripcion || "").toLowerCase().includes(term)
+    (p.description || "").toLowerCase().includes(term)
   );
 };

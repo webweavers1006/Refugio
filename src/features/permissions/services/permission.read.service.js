@@ -10,6 +10,6 @@ export const getAllSystemPermissions = async () => {
     return await permissionReadRepository.findAll();
   } catch (error) {
     logger.error("Error fetching system permissions:", error);
-    throw error;
+    return [];
   }
 };

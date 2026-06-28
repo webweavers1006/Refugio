@@ -4,6 +4,11 @@
  */
 
 export const DASHBOARD_CONFIG = {
+  // Dashboard does not require a specific permission slug — any authenticated
+  // user can access it. checkPageAccess() without arguments defaults to allow.
+  PERMISSIONS: {
+    VIEW: null,
+  },
   METADATA: {
     DESCRIPTION: "Panel de inicio del sistema",
   },

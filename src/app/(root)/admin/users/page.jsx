@@ -11,7 +11,7 @@ export const metadata = {
 };
 
 export default async function UsersPage({ searchParams }) {
-  const { authorized, session } = await checkPageAccess(USER_CONFIG.PERMISSIONS.READ);
+  const { authorized, session } = await checkPageAccess(USER_CONFIG.PERMISSIONS.VIEW);
 
   if (!authorized) {
     return <AccessDenied />;

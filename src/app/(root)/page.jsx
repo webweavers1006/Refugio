@@ -12,7 +12,8 @@ export const metadata = {
 };
 
 export default async function DashboardPage() {
-  const { authorized, session } = await checkPageAccess();
+  // Dashboard is accessible to any authenticated user — no specific permission required.
+  const { authorized, session } = await checkPageAccess(DASHBOARD_CONFIG.PERMISSIONS.VIEW);
 
   if (!authorized) {
     return <AccessDenied />;

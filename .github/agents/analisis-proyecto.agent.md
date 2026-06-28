@@ -83,11 +83,11 @@ Verificar que existan las siguientes carpetas en `src/features/[feature]/`:
 - **Método de verificación**: Buscar `"use cache"` en `src/features/*/services/*.read.service.js`. Debe estar presente en todo read service.
 - ⚠️ Los `write.service.js` y `validation.service.js` **no** deben usar `"use cache"` porque mutan datos.
 
-### 1.4.1 Verificación de Sidebar Consolidado
-- ✅ La configuración del sidebar debe residir en UN solo archivo: `src/features/shared/config/navigation/sidebar.constants.js`.
-- ✅ Debe contener tanto `SIDEBAR_CONFIG.UI.LABELS` como `SIDEBAR_CONFIG.NAV.items`.
-- ❌ **Prohibido**: archivos separados para navegación (`sidebar.navigation.js`).
-- **Método de verificación**: Confirmar que `sidebar.constants.js` tiene la sección `NAV.items` y que no existe `sidebar.navigation.js`.
+### 1.4.1 Verificación de Sidebar y Rutas Consolidados
+- ✅ La configuración de navegación debe residir en UN solo archivo: `src/features/shared/config/navigation/navigation.config.js`.
+- ✅ Debe contener tanto `ROUTES` (rutas centralizadas) como `SIDEBAR_CONFIG` (con `UI.LABELS` y `NAV.items`).
+- ❌ **Prohibido**: archivos separados (`routes.js`, `sidebar.constants.js`, `sidebar.navigation.js`).
+- **Método de verificación**: Confirmar que `navigation.config.js` existe y tiene `ROUTES.ADMIN` y `SIDEBAR_CONFIG.NAV.items`. Verificar que NO existen `routes.js` ni `sidebar.constants.js`.
 
 ### 1.4.2 Verificación de `getSession()` con React.cache()
 - ✅ `getSession()` en `src/features/auth/lib/auth.js` debe usar `React.cache()` para deduplicar llamadas.
@@ -149,6 +149,23 @@ Verificar que existan las siguientes carpetas en `src/features/[feature]/`:
 - ✅ Las Server Actions deben usar `createProtectedAction` o `createProtectedFunction` con permisos.
 - ✅ La validación de sesión/rol debe ocurrir en RSC, Server Actions y `proxy.js`.
 - ❌ **Prohibido** confiar únicamente en validación del lado del cliente.
+
+### 2.4.1 Verificación del Patrón de 6 Permisos por Módulo (OBLIGATORIO)
+- ✅ Cada feature debe definir **6 slugs** en su `[feature].constants.js` → `PERMISSIONS`:
+  - `VIEW: 'feature:view'` — Ver el módulo en sidebar y acceder a la página.
+  - `READ: 'feature:read'` — Leer datos propios.
+  - `READ_ALL: 'feature:read_all'` — Leer todos los datos.
+  - `WRITE: 'feature:create'` — Crear registros.
+  - `UPDATE: 'feature:update'` — Editar registros.
+  - `DELETE: 'feature:delete'` — Eliminar/desactivar registros.
+- ✅ Las pages (`checkPageAccess`) y el sidebar (`usePermission().can`) deben usar `feature:view`, **NO** `feature:read`.
+- ✅ Los actions de lectura deben usar `feature:read` o `feature:read_all`.
+- ✅ Los actions de escritura deben usar `feature:create`, `feature:update`, o `feature:delete`.
+- ✅ El seed debe crear los 6 permisos por módulo y asignarlos al rol ADMIN.
+- ❌ Si falta `VIEW` en un `[feature].constants.js`, es un hallazgo **MEDIO**.
+- ❌ Si una page usa `PERMISSIONS.READ` en vez de `PERMISSIONS.VIEW` para `checkPageAccess`, es un hallazgo **ALTO**.
+- ❌ Si el sidebar usa `feature:read` en vez de `feature:view` para filtrar items, es un hallazgo **ALTO**.
+- **Método de verificación**: `grep_search` en `config/*.constants.js` para `PERMISSIONS:` y verificar que los 6 slugs estén presentes. `grep_search` en `app/` para `checkPageAccess` y verificar que usen `.VIEW` no `.READ`. `grep_search` en `navigation.config.js` para verificar que `permission` use `VIEW`.
 
 ### 2.5 Dependencias y Configuración
 - ❌ **Prohibido** `npm audit fix --force` (rompe Next.js y Prisma).

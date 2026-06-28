@@ -3,9 +3,11 @@ import {
   Settings,
   UserLock,
   LayoutDashboard,
+  MapPin,
 } from "lucide-react"
 import { USER_CONFIG } from "@/features/users/config/user.constants"
 import { ROLE_CONFIG } from "@/features/roles/config/role.constants"
+import { GEOGRAPHY_CONFIG } from "@/features/geography/config/geography.constants"
 import { AUTH_CONFIG } from "@/features/auth/config/auth.constants"
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -32,14 +34,19 @@ export const ROUTES = {
 
   // Admin Modules — add new modules here
   ADMIN: {
-    USUARIOS: {
+    STATES: {
+      path: GEOGRAPHY_CONFIG.PATH,
+      permission: GEOGRAPHY_CONFIG.PERMISSIONS.VIEW,
+      title: GEOGRAPHY_CONFIG.TITLE,
+    },
+    USERS: {
       path: USER_CONFIG.PATH,
-      permission: USER_CONFIG.PERMISSIONS.READ,
+      permission: USER_CONFIG.PERMISSIONS.VIEW,
       title: USER_CONFIG.TITLE,
     },
     ROLES: {
       path: ROLE_CONFIG.PATH,
-      permission: ROLE_CONFIG.PERMISSIONS.READ,
+      permission: ROLE_CONFIG.PERMISSIONS.VIEW,
       title: ROLE_CONFIG.TITLE,
     },
   },
@@ -74,9 +81,15 @@ export const SIDEBAR_CONFIG = {
         isActive: true,
         items: [
           {
-            title: ROUTES.ADMIN.USUARIOS.title,
-            url: ROUTES.ADMIN.USUARIOS.path,
-            permission: ROUTES.ADMIN.USUARIOS.permission,
+            title: ROUTES.ADMIN.STATES.title,
+            url: ROUTES.ADMIN.STATES.path,
+            permission: ROUTES.ADMIN.STATES.permission,
+            icon: MapPin,
+          },
+          {
+            title: ROUTES.ADMIN.USERS.title,
+            url: ROUTES.ADMIN.USERS.path,
+            permission: ROUTES.ADMIN.USERS.permission,
             icon: Users,
           },
           {

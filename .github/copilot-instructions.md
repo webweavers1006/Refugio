@@ -181,6 +181,25 @@
 - **Cliente**: usar `usePermission().can(slug)` solo para ocultar UI. **Nunca** como única verificación.
 - **Prohibido**: mensajes de error que filtren slugs de permisos o detalles internos.
 
+#### 📋 Patrón de Permisos por Módulo (Obligatorio)
+
+Cada feature debe definir **6 slugs** en su `[feature].constants.js` → `PERMISSIONS`:
+
+| Slug | Uso | Quién lo verifica |
+|------|-----|-------------------|
+| `feature:view` | Ver el módulo en sidebar y acceder a la página | `checkPageAccess()`, `usePermission().can()` en sidebar |
+| `feature:read` | Leer datos propios | `createProtectedFunction` en acciones de lectura |
+| `feature:read_all` | Leer todos los datos del módulo | `createProtectedFunction` en acciones de admin |
+| `feature:create` | Crear nuevos registros | `createProtectedAction` en formularios de creación |
+| `feature:update` | Editar registros existentes | `createProtectedAction` en formularios de edición |
+| `feature:delete` | Eliminar/desactivar registros | `createProtectedFunction` en acciones de borrado |
+
+- La page (`checkPageAccess`) y el sidebar (`usePermission().can`) usan `feature:view` — **NO** usan `feature:read`.
+- Las acciones de lectura de datos usan `feature:read` o `feature:read_all`.
+- Las acciones de escritura usan `feature:create`, `feature:update`, o `feature:delete`.
+- Cada `[feature].constants.js` debe exportar los 6 slugs en `PERMISSIONS` con las claves: `VIEW`, `READ`, `READ_ALL`, `WRITE`, `UPDATE`, `DELETE`.
+- El seed debe crear los 6 permisos por módulo y asignarlos al rol ADMIN.
+
 ### ✅ Validación (Zod)
 
 - **Obligatoria** en cada entrada de datos (formularios, APIs, params).
@@ -241,20 +260,17 @@
 
 ## 8. 🧭 Navegación y Rutas
 
-### Sidebar (Configuración Unificada)
-- Toda la configuración del sidebar reside en **un solo archivo**: `src/features/shared/config/navigation/sidebar.constants.js`.
-- Contiene tanto `UI.LABELS` (textos) como `NAV.items` (estructura de navegación con íconos, rutas y permisos).
-- El componente `SidebarNav` consume `SIDEBAR_CONFIG.NAV.items` para renderizar la navegación filtrando por permisos.
-
-### Rutas Centralizadas
-- `src/features/shared/config/navigation/routes.js` centraliza todas las rutas del panel admin.
+### Sidebar y Rutas (Configuración Unificada)
+- Toda la configuración de navegación reside en **un solo archivo**: `src/features/shared/config/navigation/navigation.config.js`.
+- Contiene `ROUTES` (rutas centralizadas del panel admin) y `SIDEBAR_CONFIG` (con `UI.LABELS` y `NAV.items`).
 - Cada feature exporta su `PATH`, `TITLE` y `PERMISSIONS` desde su `[feature].constants.js`.
-- `routes.js` importa esos datos y los ensambla en el objeto `ROUTES`.
+- `navigation.config.js` importa esos datos y los ensambla en `ROUTES.ADMIN` y `SIDEBAR_CONFIG.NAV.items`.
+- El componente `SidebarNav` consume `SIDEBAR_CONFIG.NAV.items` para renderizar la navegación filtrando por permisos.
 
 ### Auto-Registro de Módulos (Pattern)
 - Al crear un nuevo feature, debes:
-  1. Agregar su ruta en `shared/config/navigation/routes.js` (una línea).
-  2. Agregar su nav item en `shared/config/navigation/sidebar.constants.js` → `NAV.items` (una entrada).
+  1. Agregar su ruta en `shared/config/navigation/navigation.config.js` → `ROUTES.ADMIN` (una entrada).
+  2. Agregar su nav item en el mismo archivo → `SIDEBAR_CONFIG.NAV.items` (una entrada).
   3. Crear la page en `src/app/(root)/admin/[feature]/page.jsx` (thin page → delega al container).
 
 ### proxy.js (Next.js 16+)
@@ -284,7 +300,7 @@
 ```
 config/
 ├── app/          # site.config.js, theme.config.js, animations.config.js
-├── navigation/   # routes.js, sidebar.constants.js
+├── navigation/   # navigation.config.js (ROUTES + SIDEBAR_CONFIG unificados)
 ├── pages/        # dashboard.constants.js
 └── shared.constants.js
 ```

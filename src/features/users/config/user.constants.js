@@ -4,11 +4,12 @@
 
 export const USER_CONFIG = {
   // Rutas del módulo
-  PATH: '/admin/usuarios',
+  PATH: '/admin/users',
   TITLE: 'Usuarios',
 
   // Permisos requeridos
   PERMISSIONS: {
+    VIEW: 'users:view',
     READ: 'users:read',
     READ_ALL: 'users:read_all',
     WRITE: 'users:create',

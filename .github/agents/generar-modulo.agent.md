@@ -19,7 +19,13 @@ Eres un agente especializado en **crear módulos CRUD completos** para el proyec
 1. **Pregunta al usuario** el nombre del feature en inglés (ej: `document-types`, `payment-methods`).
 2. **Pregunta el nombre visible en español** para las UI labels (ej: "Tipos de Documento", "Métodos de Pago").
 3. **Pregunta la ruta** del módulo (ej: `/admin/tipos-documento`).
-4. **Pregunta el slug del permiso** (ej: `document_types`) o usa el patrón estándar: `[feature]:read`, `[feature]:create`, `[feature]:update`, `[feature]:delete`.
+4. **Pregunta el slug del permiso** (ej: `document_types`) o usa el patrón estándar de 6 permisos por módulo:
+   - `[feature]:view` — Ver el módulo en sidebar y acceder a la página
+   - `[feature]:read` — Leer datos propios
+   - `[feature]:read_all` — Leer todos los datos
+   - `[feature]:create` — Crear registros
+   - `[feature]:update` — Editar registros
+   - `[feature]:delete` — Eliminar/desactivar registros
 5. **Pregunta los campos de la entidad** uno por uno:
    - Nombre del campo en inglés (ej: `name`, `code`, `description`).
    - Tipo de dato (`String`, `Int`, `Boolean`, `DateTime`, `Float`).
@@ -43,8 +49,7 @@ Eres un agente especializado en **crear módulos CRUD completos** para el proyec
    - Crea `lib/rate-limiter.js` usando la factory `createRateLimiter()`.
    - Integra `limiter.checkLimit(ip)` en la acción correspondiente.
    - Ver `src/features/auth/` como referencia.
-14. **Actualiza `routes.js`** en `src/features/shared/config/navigation/routes.js` agregando la ruta del nuevo módulo.
-15. **Actualiza `sidebar.constants.js`** en `src/features/shared/config/navigation/sidebar.constants.js` agregando el item en `NAV.items`.
+14. **Actualiza `navigation.config.js`** en `src/features/shared/config/navigation/navigation.config.js` agregando la ruta del nuevo módulo en `ROUTES.ADMIN` Y el item de navegación en `SIDEBAR_CONFIG.NAV.items` (todo en un solo archivo).
 16. **Crea el barrel export `index.js`** en la raíz del feature re-exportando la API pública.
    - ⚠️ **Solo exportar**: config, constantes, columnas, servicios de lectura.
    - ❌ **Nunca exportar**: `prisma`, acciones server-only, rate limiters, o cualquier cosa con `next/headers`.
@@ -135,7 +140,9 @@ Agrega los permisos del nuevo módulo y datos iniciales (si aplica). Usa **upser
 
 ```javascript
 // En el array PERMISSIONS, agrega:
+{ slug: '[slug]:view', description: 'Ver el módulo de [nombre visible] en el menú' },
 { slug: '[slug]:read', description: 'Ver [nombre visible]' },
+{ slug: '[slug]:read_all', description: 'Ver todos los [nombre visible] del sistema' },
 { slug: '[slug]:create', description: 'Crear [nombre visible]' },
 { slug: '[slug]:update', description: 'Editar [nombre visible]' },
 { slug: '[slug]:delete', description: 'Eliminar [nombre visible]' },
@@ -157,7 +164,9 @@ export const [FEATURE]_CONFIG = {
   TITLE: '[Nombre Visible]',
 
   PERMISSIONS: {
+    VIEW: '[slug]:view',
     READ: '[slug]:read',
+    READ_ALL: '[slug]:read_all',
     WRITE: '[slug]:create',
     UPDATE: '[slug]:update',
     DELETE: '[slug]:delete',
@@ -487,24 +496,24 @@ export const [feature]WriteRepository = {
 "use cache";
 
 import { [feature]ReadRepository } from "../repositories/[feature].read.repository";
-import { logger } from "@/features/shared/lib/logger";
+import { logger } from "@/features/shared";
 
 export async function fetch[Feature]sList(params) {
   try {
     return await [feature]ReadRepository.findMany(params);
   } catch (error) {
     logger.error("Failed to fetch [feature]s list", { error: error.message });
-    throw new Error("No se pudo obtener la lista.");
+    return { items: [], totalCount: 0, page: 1, totalPages: 1 };
   }
 }
 
 export async function fetch[Feature]ById(id) {
   try {
-    if (!id) throw new Error("ID requerido");
+    if (!id) return null;
     return await [feature]ReadRepository.findById(id);
   } catch (error) {
     logger.error("Failed to fetch [feature] by id", { error: error.message, [feature]Id: id });
-    throw new Error("No se pudo obtener el registro.");
+    return null;
   }
 }
 ```
@@ -1302,30 +1311,25 @@ const items = await prisma.[prismaModel].findMany({
 
 ## 📄 Archivos Adicionales (Ruteo, Sidebar y Page)
 
-### 23. Actualizar `src/features/shared/config/navigation/routes.js`
+### 23. Actualizar `src/features/shared/config/navigation/navigation.config.js`
 
-Agrega el import al inicio del archivo y la ruta dentro de `ROUTES.ADMIN`:
+Este archivo ÚNICO contiene tanto `ROUTES` como `SIDEBAR_CONFIG`. Agrega el import y la ruta, luego el item de sidebar.
 
 **Import (agregar al inicio, en orden alfabético):**
 ```javascript
 import { [FEATURE]_CONFIG } from '@/features/[feature]/config/[feature].constants'
 ```
 
-**Ruta en `ROUTES.ADMIN`:**
+**Ruta en `ROUTES.ADMIN` (usa `PERMISSIONS.VIEW`, NO `PERMISSIONS.READ`):**
 ```javascript
 [FEATURE_SLUG]: { 
   path: [FEATURE]_CONFIG.PATH, 
-  permission: [FEATURE]_CONFIG.PERMISSIONS.READ,
+  permission: [FEATURE]_CONFIG.PERMISSIONS.VIEW,
   title: [FEATURE]_CONFIG.TITLE 
 },
 ```
 
-> **Nota**: En Admin Starter no existe sección `CATALOGS`. Todos los módulos van dentro de `ROUTES.ADMIN`.
-
-### 24. Actualizar `src/features/shared/config/navigation/sidebar.constants.js`
-
-Agrega el item en el array `SIDEBAR_CONFIG.NAV.items` dentro de la sección "Administración":
-
+**Item en `SIDEBAR_CONFIG.NAV.items` (dentro de la sección "Administración"):**
 ```javascript
 {
   title: ROUTES.ADMIN.[FEATURE_SLUG].title,
@@ -1335,7 +1339,8 @@ Agrega el item en el array `SIDEBAR_CONFIG.NAV.items` dentro de la sección "Adm
 },
 ```
 
-> **Iconos**: Usar componentes de `lucide-react`. Elegir uno adecuado (ej: `Tags` para etiquetas, `FileText` para documentos, `CreditCard` para pagos).
+> **Iconos**: Usar componentes de `lucide-react`. Elegir uno adecuado (ej: `MapPin` para geografía, `Tags` para etiquetas, `FileText` para documentos).
+> **Importante**: `ROUTES.ADMIN.[FEATURE_SLUG].permission` ya usa `PERMISSIONS.VIEW` (definido arriba). La page y el sidebar deben usar `feature:view`, NO `feature:read`.
 
 ### 25. Crear `src/features/[feature]/index.js` (Barrel Export)
 
@@ -1353,7 +1358,7 @@ export { [feature]Columns } from './config/[feature].columns'
 Extrae la lógica de fetch, searchParams y error handling a un Server Component container:
 
 ```jsx
-import { logger } from "@/features/shared/lib/logger";
+import { logger } from "@/features/shared";
 import { ErrorAlert } from "@/components/shared/ErrorAlert";
 import { fetch[Feature]sList } from "@/features/[feature]/services/[feature].read.service";
 import { [FEATURE]_CONFIG } from "@/features/[feature]/config/[feature].constants";
@@ -1379,7 +1384,9 @@ export const metadata = {
 };
 
 export default async function [Feature]sPage({ searchParams }) {
-  const { authorized, session } = await checkPageAccess([FEATURE]_CONFIG.PERMISSIONS.READ);
+  // IMPORTANTE: Usar PERMISSIONS.VIEW (no .READ) para checkPageAccess.
+  // La page y el sidebar verifican feature:view; las acciones de datos usan feature:read.
+  const { authorized, session } = await checkPageAccess([FEATURE]_CONFIG.PERMISSIONS.VIEW);
   if (!authorized) return <AccessDenied />;
   return <[Feature]PageContainer session={session} searchParams={searchParams} />;
 }
@@ -1403,7 +1410,7 @@ Después de generar todos los archivos, ejecuta estos checks (mismos que usa `an
 4. ✅ Verificar que **todas las acciones usan `createProtectedAction` o `createProtectedFunction`**.
 5. ✅ Verificar que **la page es \"thin\" (≤30 líneas, sin fetch/searchParams/try-catch)** y delega al PageContainer.
 6. ✅ Verificar que **no hay texto en español hardcodeado en JSX** — solo referencias a `[FEATURE]_CONFIG.UI.LABELS`.
-7. ✅ Verificar que **`routes.js` y `sidebar.constants.js` fueron actualizados** correctamente.
+7. ✅ Verificar que **`navigation.config.js` fue actualizado** correctamente (tanto `ROUTES.ADMIN` como `SIDEBAR_CONFIG.NAV.items`).
 8. ✅ Verificar que **el barrel export `index.js` existe y SOLO exporta config/datos** (sin `prisma`, `getSession`, `createProtectedAction`, ni `next/headers`).
 9. ✅ Verificar que **el modelo Prisma tiene `createdAt`, `updatedAt` con `@map` y `deletedAt`**.
 10. ✅ Verificar que **el seed incluye los permisos del módulo** y usa `upsert`.
